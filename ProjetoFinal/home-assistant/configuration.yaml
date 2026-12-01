@@ -1,0 +1,94 @@
+
+# Loads default set of integrations. Do not remove.
+default_config:
+
+# Load frontend themes from the themes folder
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+sensor:
+  - platform: history_stats
+    name: "Acionamentos Bat-Sinal"
+    unique_id: gotham_acionamentos
+    entity_id: switch.bat_sinal
+    state: "on"
+    type: count
+    start: "{{ now() - timedelta(hours=24) }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "Tempo ligado Bat-Sinal"
+    unique_id: gotham_tempo_ligado
+    entity_id: switch.bat_sinal
+    state: "on"
+    type: time
+    start: "{{ now() - timedelta(hours=24) }}"
+    end: "{{ now() }}"
+
+mqtt:
+  - switch:
+      name: "Bat-Sinal"
+      unique_id: gotham_batsinal
+      state_topic: "gotham/dpgc/lucas&luiza/batsignal"
+      command_topic: "gotham/dpgc/lucas&luiza/batsignal"
+      payload_on: "BAT_SIGNAL_ON"
+      payload_off: "BAT_SIGNAL_OFF"
+      state_on: "BAT_SIGNAL_ON"
+      state_off: "BAT_SIGNAL_OFF"
+      retain: true
+      icon: mdi:bat
+
+template:
+  - sensor:
+    - name: "Bat-Sinal Linha"
+      unique_id: gotham_linha_batsinal
+      unit_of_measurement: "estado"
+      state: "{{ 1 if is_state('switch.bat_sinal', 'on') else 0 }}"
+
+    - name: "Node A Linha"
+      unique_id: gotham_linha_node_a
+      unit_of_measurement: "estado"
+      state: "{{ 1 if is_state('binary_sensor.node_a_bat_button', 'on') else 0 }}"
+
+    - name: "Node B Linha"
+      unique_id: gotham_linha_node_b
+      unit_of_measurement: "estado"
+      state: "{{ 1 if is_state('binary_sensor.node_b_bat_sinal', 'on') else 0 }}"
+  # Node A: fica online enquanto chegarem heartbeats do bat_button
+  - triggers:
+      - trigger: mqtt
+        topic: "gotham/dpgc/lucas&luiza/status"
+    conditions:
+      - condition: template
+        value_template: >
+          {{ trigger.payload_json.device == 'bat_button'
+             and trigger.payload_json.status == 'ONLINE' }}
+    binary_sensor:
+      - name: "Node A Bat-Button"
+        unique_id: gotham_status_bat_button
+        device_class: connectivity
+        state: "{{ true }}"
+        auto_off: "00:01:10"
+        attributes:
+          uptime_s: "{{ trigger.payload_json.uptime_s }}"
+
+  # Node B: fica online enquanto chegarem heartbeats do bat_led
+  - triggers:
+      - trigger: mqtt
+        topic: "gotham/dpgc/lucas&luiza/status"
+    conditions:
+      - condition: template
+        value_template: >
+          {{ trigger.payload_json.device == 'bat_led'
+             and trigger.payload_json.status == 'ONLINE' }}
+    binary_sensor:
+      - name: "Node B Bat-Sinal"
+        unique_id: gotham_status_bat_led
+        device_class: connectivity
+        state: "{{ true }}"
+        auto_off: "00:01:10"
+        attributes:
+          uptime_s: "{{ trigger.payload_json.uptime_s }}"

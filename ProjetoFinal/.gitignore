@@ -1,0 +1,26 @@
+# Home Assistant: dados sensíveis
+home-assistant/.storage/
+home-assistant/.cloud/
+home-assistant/secrets.yaml
+
+# Home Assistant: banco, logs, cache e arquivos temporários
+home-assistant/*.db
+home-assistant/*.db-*
+home-assistant/*.log
+home-assistant/*.log.*
+home-assistant/.cache/
+home-assistant/.ha_run.lock
+home-assistant/tts/
+home-assistant/deps/
+home-assistant/__pycache__/
+
+# Mosquitto
+mosquitto/data/
+mosquitto/log/
+mosquitto/config/passwd
+
+# ESP-IDF
+**/build/
+**/sdkconfig.old
+**/managed_components/
+**/.vscode
